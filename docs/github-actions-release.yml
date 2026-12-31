@@ -1,0 +1,54 @@
+# Copie este arquivo para .github/workflows/release.yml no repo arkhanlk/pcstats-agent
+# para compilar automaticamente Windows (.exe) e Linux em toda tag v*!
+name: Build & Release PCStats Agent
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements-tray.txt
+      - run: |
+          pyinstaller --noconfirm --clean --onefile --noconsole `
+            --name PCStatsAgent `
+            --version-file version_info.txt `
+            --paths . `
+            --hidden-import pystray._win32 `
+            --hidden-import pynvml `
+            --hidden-import cpu_sensors `
+            --hidden-import system_cleaner `
+            pcstats_tray.py
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist/PCStatsAgent.exe
+
+  build-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt pyinstaller
+      - run: |
+          pyinstaller --noconfirm --clean --onefile \
+            --name pcstats-agent-linux \
+            --paths . \
+            --hidden-import pynvml \
+            --hidden-import cpu_sensors \
+            --hidden-import system_cleaner \
+            pcstats_agent.py
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist/pcstats-agent-linux
